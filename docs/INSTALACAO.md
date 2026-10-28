@@ -36,6 +36,8 @@ Escolha **uma** das opções.
 
 > Rode **uma única vez**, em um projeto novo. Se der erro no meio, o mais seguro é criar outro projeto vazio e repetir, em vez de rodar de novo sobre um banco pela metade.
 
+> **Deu erro?** Este arquivo foi montado a partir das migrations, mas ainda conta com poucos testes em instalações reais. Se o SQL falhar, [abra uma issue](https://github.com/pedrospenques/adota-ong/issues/new/choose) com a **mensagem de erro completa** e o nome da *migration* indicada no comentário mais próximo do erro. Isso ajuda muito o projeto.
+
 **Opção B: Supabase CLI (recomendada se você pretende atualizar o sistema no futuro)**
 
 ```bash
