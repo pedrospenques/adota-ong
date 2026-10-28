@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Dúvidas de instalação e uso
+    url: https://github.com/pedrospenques/adota-ong/discussions
+    about: Pergunte na aba Discussions antes de abrir uma issue.
+  - name: Vulnerabilidade de segurança
+    url: https://github.com/pedrospenques/adota-ong/security/advisories/new
+    about: Relate em particular; não abra uma issue pública.
