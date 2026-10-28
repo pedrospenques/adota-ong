@@ -10,6 +10,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - name: Instalar Chromium (teste de renderização)
+        run: npx playwright install --with-deps chromium
       - run: npm test
       - name: full_schema.sql está atualizado
         run: npm run check:schema
