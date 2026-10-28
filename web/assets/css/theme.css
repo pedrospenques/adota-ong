@@ -1,0 +1,199 @@
+/*
+ * Visual "Brincalhão" (adesivos): contorno marrom grosso, sombra dura e botões que afundam ao clicar.
+ * Carregado por último: só sobrescreve aparência (bordas, sombras, fundos, tipografia), sem mexer em layout.
+ * Cores continuam as de tokens.css; --color-ink e --color-sun são os únicos acréscimos.
+ */
+
+/* ---------- Base ---------- */
+body { background-color: #fbf1e3; background-image: radial-gradient(#e4cfb0 1.5px, transparent 1.5px); background-size: 22px 22px; color: var(--color-slate-800); }
+h1, h2 { font-weight: 800; letter-spacing: -.02em; }
+h3, h4 { font-weight: 700; letter-spacing: -.01em; }
+strong, b { font-weight: 700; }
+input, select, textarea { border: 2px solid var(--color-ink); border-radius: var(--radius-md); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; box-shadow: 3px 3px 0 var(--color-teal-500); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--color-teal-500); }
+:focus-visible { outline-color: var(--color-teal-600); }
+::selection { background: var(--color-sun); color: var(--color-ink); }
+
+/* ---------- Botões ---------- */
+.btn { border: 3px solid var(--color-ink); border-radius: var(--radius-round); box-shadow: 3px 3px 0 var(--color-ink); font-weight: 800; transition: translate var(--transition), box-shadow var(--transition), background var(--transition); }
+.btn:hover { transform: none; translate: 2px 2px; box-shadow: 1px 1px 0 var(--color-ink); }
+.btn:active { translate: 3px 3px; box-shadow: 0 0 0 var(--color-ink); }
+.btn:disabled, .btn:disabled:hover { translate: 0 0; box-shadow: none; }
+.btn--primary { background: var(--color-teal-500); color: var(--color-white); }
+.btn--primary:hover { background: var(--color-teal-400); }
+.btn--secondary { background: var(--color-white); color: var(--color-ink); border-color: var(--color-ink); }
+.btn--secondary:hover { background: var(--color-teal-50); }
+.btn--ghost { background: var(--color-emerald-300); color: var(--color-ink); border-color: var(--color-ink); }
+.btn--ghost:hover { background: var(--color-emerald-400); }
+.btn--danger { background: var(--color-rose-600); color: var(--color-white); }
+.btn--admin { background: var(--color-ink); color: var(--color-white); }
+.btn--admin:hover { background: var(--color-slate-700); }
+
+/* ---------- Selos, cards e chips ---------- */
+.badge { border: 2px solid var(--color-ink); font-weight: 800; color: var(--color-ink); }
+.badge--available { background: var(--color-emerald-300); color: var(--color-ink); }
+.badge--pending { background: var(--color-sun); color: var(--color-ink); }
+.badge--rejected { background: #f6b1a6; color: var(--color-ink); }
+.badge--info { background: var(--color-teal-100); color: var(--color-ink); }
+.badge--neutral { background: var(--color-slate-200); color: var(--color-ink); }
+.card { border: var(--border-ink, 3px solid var(--color-ink)); box-shadow: var(--shadow-sm); }
+.card-grid > .animal-card:nth-child(3n + 2) { rotate: .5deg; }
+.card-grid > .animal-card:nth-child(3n) { rotate: -.5deg; }
+.animal-card { transition: translate var(--transition), box-shadow var(--transition); }
+.animal-card:hover { translate: -2px -2px; box-shadow: var(--shadow-md); }
+.chip { border: 2px solid var(--color-ink); border-radius: var(--radius-round); background: var(--color-white); color: var(--color-ink); font-weight: 700; }
+.eyebrow { color: var(--color-emerald-700); font-weight: 800; }
+.text-link { color: var(--color-teal-700); font-weight: 800; }
+.empty-state { border: 3px dashed var(--color-ink); background: var(--color-white); }
+.alert { border: 2px solid var(--color-ink); font-weight: 700; }
+.alert--error { background: #f6b1a6; color: var(--color-ink); }
+.alert--success { background: var(--color-emerald-300); color: var(--color-ink); }
+.progress { height: 1.1rem; border: 3px solid var(--color-ink); background: var(--color-white); }
+.progress__bar { background: var(--color-teal-500); border-right: 3px solid var(--color-ink); }
+.info-box, .detail-block, .campaign-card__story, .event-card__desc, .product-item, .campaign-update, .donation-feed, .campaign-card__funding, .pix-qr-box, .pix-summary, .emergency-card, .record-item, .address-summary { border: 2px solid var(--color-ink); background: var(--color-white); }
+.campaign-update { background: var(--color-teal-50); }
+.compat-item { border: 2px solid var(--color-ink); font-weight: 700; }
+.compat-item--yes { background: var(--color-emerald-300); color: var(--color-ink); }
+.compat-item--no { background: var(--color-slate-100); }
+.callout--amber { background: var(--color-sun); border: 2px solid var(--color-ink); color: var(--color-ink); }
+.consent-box { border: 2px solid var(--color-ink); background: #fef3c7; color: var(--color-ink); }
+.steps-box { border: 2px solid var(--color-ink); background: var(--color-teal-50); }
+.adoption-win { background: var(--color-emerald-300); border-color: var(--color-ink); }
+
+/* ---------- Cabeçalho e navegação ---------- */
+.site-header { border-bottom: 3px solid var(--color-ink); background: var(--color-white); box-shadow: none; backdrop-filter: none; }
+.site-header .brand__logo { height: 2.6rem; }
+.main-nav { border: 2px solid var(--color-ink); box-shadow: none; }
+.main-nav a { border: 2px solid transparent; font-weight: 800; }
+.main-nav a:hover { background: var(--color-teal-50); }
+.main-nav a[aria-current="page"] { border-color: var(--color-ink); background: var(--color-teal-100); color: var(--color-ink); box-shadow: none; }
+.nav-mobile { border-top: 2px solid var(--color-ink); }
+.nav-mobile a { border: 2px solid var(--color-ink); background: var(--color-white); color: var(--color-ink); font-weight: 800; }
+.nav-mobile a[aria-current="page"] { background: var(--color-teal-500); color: var(--color-white); }
+.user-menu { border-left: 2px solid var(--color-ink); }
+.user-menu__button { border: 2px solid var(--color-ink); box-shadow: 2px 2px 0 var(--color-ink); }
+.user-menu__button:hover { border-color: var(--color-ink); background: var(--color-teal-50); }
+.avatar-circle { border: 2px solid var(--color-ink); background: var(--color-teal-100); color: var(--color-ink); }
+.logout-link { font-weight: 800; color: var(--color-ink); }
+.logout-link:hover { border-color: var(--color-ink); }
+.page-header { border-bottom: 3px solid var(--color-ink); }
+.page-header h1 { font-weight: 800; }
+.section-heading h2 { font-size: var(--text-2xl); font-weight: 800; }
+.skip-link { border: 3px solid var(--color-ink); }
+
+/* ---------- Início ---------- */
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: var(--space-8); min-height: 0; overflow: visible; border-radius: 0; background: transparent; padding: clamp(1.5rem, 4vw, 3rem) 0; color: var(--color-ink); box-shadow: none; }
+.hero h1 { color: var(--color-ink); font-size: clamp(2.2rem, 5vw, 3.9rem); font-weight: 800; letter-spacing: -.025em; line-height: 1.02; }
+.hero h1 mark { display: inline-block; rotate: -2deg; border: 3px solid var(--color-ink); border-radius: .75rem; background: var(--color-sun); padding: 0 .25em; color: var(--color-ink); box-shadow: 4px 4px 0 var(--color-ink); }
+.hero__lead { color: var(--color-slate-700); font-weight: 600; }
+.hero__mascot { position: relative; inset: auto; translate: none; justify-self: center; width: min(100%, 21rem); aspect-ratio: 1; }
+.hero__disc { position: absolute; inset: 6%; border: 4px solid var(--color-ink); border-radius: 50%; background: var(--color-teal-300); box-shadow: 8px 8px 0 var(--color-ink); }
+.hero__mascot-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 0 rgb(51 38 26 / .25)); }
+.hero__badge { position: absolute; right: -.5rem; top: .5rem; rotate: 8deg; border: 3px solid var(--color-ink); border-radius: var(--radius-round); background: var(--color-emerald-300); padding: .35rem .9rem; font-family: var(--font-heading); font-weight: 800; box-shadow: 3px 3px 0 var(--color-ink); }
+.hero__badge--alt { right: auto; top: auto; left: -.5rem; bottom: 1.2rem; rotate: -7deg; background: var(--color-sun); }
+@media (max-width: 64rem) { .hero { grid-template-columns: 1fr; } .hero__mascot { display: block; width: min(70%, 16rem); } }
+.home-strip { display: flex; gap: var(--space-8); overflow: hidden; margin-top: var(--space-4); border: 3px solid var(--color-ink); border-radius: var(--radius-round); background: var(--color-ink); padding: .7rem var(--space-6); color: #fbf1e3; font-family: var(--font-heading); font-weight: 700; white-space: nowrap; }
+.home-strip span { display: inline-flex; align-items: center; gap: .6rem; }
+.home-strip .ui-icon { color: var(--color-teal-300); }
+.highlight-panel { border: 3px solid var(--color-ink); background: var(--color-sun); box-shadow: var(--shadow-md); }
+.highlight-panel__icon { border: 2px solid var(--color-ink); }
+.feature-card { border: 3px solid var(--color-ink); box-shadow: var(--shadow-sm); transition: translate var(--transition), box-shadow var(--transition); }
+.feature-card:hover { transform: none; translate: -2px -2px; border-color: var(--color-ink); box-shadow: var(--shadow-md); }
+.feature-card__icon { border: 2px solid var(--color-ink); border-radius: 50%; background: var(--color-teal-100); }
+.feature-card p { color: var(--color-slate-600); }
+
+/* ---------- Animais, campanhas, eventos ---------- */
+.animal-card__media, .campaign-card__media, .event-card__media { border-bottom: 3px solid var(--color-ink); }
+.partner-ad-card__image { border-bottom: 3px solid var(--color-ink); }
+.animal-card__tag, .campaign-card__diagnosis, .event-card__type { border: 2px solid var(--color-ink); background: var(--color-white); color: var(--color-ink); font-weight: 800; }
+.animal-card__tag--special { background: var(--color-sun); color: var(--color-ink); }
+.animal-card__status { border: 2px solid var(--color-ink); font-weight: 800; color: var(--color-ink); }
+.animal-card__status--disponivel { background: var(--color-emerald-300); color: var(--color-ink); }
+.animal-card__status--em_analise, .animal-card__status--em_tratamento { background: var(--color-sun); color: var(--color-ink); }
+.animal-card__status--adotado, .animal-card__status--inativo { background: var(--color-slate-200); color: var(--color-ink); }
+.filter-panel__clear { border-top: 2px solid var(--color-ink); }
+.partner-card__logo { border: 2px solid var(--color-ink); }
+.partner-icon-btn { border: 2px solid var(--color-ink); box-shadow: 2px 2px 0 var(--color-ink); }
+.partner-icon-btn:hover { transform: none; border-color: var(--color-ink); background: var(--color-teal-50); }
+.partner-cta { border: 3px solid var(--color-ink); background: var(--color-sun); color: var(--color-ink); box-shadow: var(--shadow-md); }
+.partner-cta h3 { color: var(--color-ink); }
+
+/* ---------- Mapa e estatuto ---------- */
+.map-chip { border: 2px solid var(--color-ink); border-radius: var(--radius-round); color: var(--color-ink); font-weight: 800; box-shadow: 2px 2px 0 var(--color-ink); }
+.map-chip--active { background: var(--color-teal-500); border-color: var(--color-ink); color: var(--color-white); }
+.map-visual { border: 3px solid var(--color-ink); box-shadow: var(--shadow-md); }
+.leaflet-map--picker, .leaflet-map--modal { border: 3px solid var(--color-ink); }
+.map-point-card { border: 3px solid var(--color-ink); box-shadow: var(--shadow-sm); }
+.map-point-card--active { border-color: var(--color-ink); background: var(--color-teal-50); box-shadow: var(--shadow-md); }
+.map-inspector { border: 3px solid var(--color-ink); box-shadow: var(--shadow-md); }
+.dark-panel, .law-card--warning { border: 3px solid var(--color-ink); box-shadow: var(--shadow-sm); }
+.law-card--warning { background: #fef3c7; }
+.emergency-card__number { color: var(--color-teal-700); font-weight: 800; }
+.location-results { border: 2px solid var(--color-ink); }
+.location-results button { border-top: 2px solid var(--color-slate-200); }
+
+/* ---------- Modais e diálogos ---------- */
+.modal-panel, .dialog-panel, .location-modal { border: 3px solid var(--color-ink); box-shadow: var(--shadow-lg); }
+.modal-panel--split { overflow: hidden; }
+.modal-panel:not(.modal-panel--split) .modal-close { border: 2px solid var(--color-ink); background: var(--color-white); color: var(--color-ink); }
+.modal-panel:not(.modal-panel--split) .modal-close:hover { background: var(--color-sun); color: var(--color-ink); }
+.modal-close { border: 2px solid var(--color-ink); background: var(--color-white); color: var(--color-ink); }
+.modal-gallery { border-right: 3px solid var(--color-ink); }
+.modal-gallery__nav button { border: 2px solid var(--color-ink); background: var(--color-white); color: var(--color-ink); }
+.modal-gallery__thumb { border-color: var(--color-ink); opacity: .8; }
+.modal-gallery__thumb--active { border-color: var(--color-sun); box-shadow: 0 0 0 2px var(--color-ink); opacity: 1; }
+.modal-gallery__share { border: 2px solid var(--color-ink); background: var(--color-white); color: var(--color-ink); font-weight: 800; }
+.modal-form__header, .modal-panel--form .button-group, .modal-panel__body-head { border-color: var(--color-ink); }
+.modal-panel__subtitle { color: var(--color-teal-700); font-weight: 700; }
+.dialog-panel__icon { border: 2px solid var(--color-ink); }
+.dialog-panel__icon--default { background: var(--color-sun); }
+.dialog-panel__icon--danger { background: #f6b1a6; }
+.modal-close--inline { border: 2px solid var(--color-ink); }
+
+/* ---------- Formulários e PIX ---------- */
+.form-card { border-radius: var(--radius-xl); box-shadow: var(--shadow-md); }
+.form-heading h1 { font-weight: 800; }
+.signup-section { border-top: 2px dashed var(--color-ink); }
+.toggle-button, .amount-button { border: 2px solid var(--color-ink); border-radius: var(--radius-round); color: var(--color-ink); font-weight: 800; box-shadow: 2px 2px 0 var(--color-ink); }
+.toggle-button--active, .amount-button--active { background: var(--color-teal-500); border-color: var(--color-ink); color: var(--color-white); }
+.pix-tabs { border-bottom: 3px solid var(--color-ink); }
+.pix-tab { font-weight: 800; color: var(--color-slate-600); }
+.pix-tab--active { border-color: var(--color-teal-500); color: var(--color-teal-700); }
+.pix-qr-box img { border: 2px solid var(--color-ink); }
+.pix-code-row input { background: var(--color-white); }
+.checkbox-field--boxed { border: 2px solid var(--color-ink); }
+.success-panel__icon { border: 3px solid var(--color-ink); background: var(--color-emerald-300); box-shadow: 3px 3px 0 var(--color-ink); }
+.form-image-preview { border: 2px solid var(--color-ink); }
+.password-field__toggle:hover { background: var(--color-sun); color: var(--color-ink); }
+.address-grid select[data-cep-locked] { background-color: var(--color-slate-100); }
+
+/* ---------- Administração ---------- */
+.admin-tab { border: 3px solid var(--color-ink); border-radius: var(--radius-md); background: var(--color-white); color: var(--color-ink); font-weight: 800; box-shadow: 3px 3px 0 var(--color-ink); transition: translate var(--transition), box-shadow var(--transition); }
+.admin-tab:hover { translate: 1px 1px; box-shadow: 2px 2px 0 var(--color-ink); background: var(--color-teal-50); color: var(--color-ink); }
+.admin-tab--active, .admin-tab--active:hover { background: var(--color-teal-500); border-color: var(--color-ink); color: var(--color-white); }
+.admin-tabs { padding: .2rem .4rem .6rem .2rem; }
+.admin-table { border: 3px solid var(--color-ink); box-shadow: var(--shadow-sm); }
+.admin-table__head { border-bottom: 3px solid var(--color-ink); background: var(--color-teal-100); color: var(--color-ink); }
+.admin-table__row { border-bottom: 2px solid var(--color-ink); }
+.admin-table__row:hover { background: #fff8e6; }
+.admin-avatar { border: 2px solid var(--color-ink); border-radius: 50%; background: var(--color-teal-100); color: var(--color-ink); }
+.admin-row__thumb { border: 2px solid var(--color-ink); }
+.admin-row__amount { color: var(--color-emerald-700); font-weight: 800; }
+.icon-btn { border: 2px solid transparent; }
+.icon-btn:hover { border-color: var(--color-ink); background: #f6b1a6; }
+@media (max-width: 64rem) {
+  .admin-table { border-radius: var(--radius-md); }
+  .admin-table__row { border: 0; border-bottom: 2px solid var(--color-ink); }
+}
+
+/* ---------- Rodapé ---------- */
+.site-footer { margin-top: var(--space-8); border-top: 4px solid var(--color-ink); }
+.site-footer__bottom { border-top-color: var(--color-slate-700); }
+.site-footer a:hover { color: var(--color-sun); }
+.site-footer .btn--secondary { color: var(--color-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card-grid > .animal-card { rotate: 0deg; }
+  .hero h1 mark { rotate: 0deg; }
+}

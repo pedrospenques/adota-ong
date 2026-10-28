@@ -1,0 +1,17 @@
+name: Relatar um problema
+description: Algo não funciona como esperado
+labels: [bug]
+body:
+  - type: textarea
+    id: o-que-aconteceu
+    attributes: { label: O que aconteceu?, description: Descreva e, se puder, inclua o erro do Console (F12). }
+    validations: { required: true }
+  - type: textarea
+    id: passos
+    attributes: { label: Como reproduzir }
+    validations: { required: true }
+  - type: input
+    id: ambiente
+    attributes: { label: Navegador e hospedagem, placeholder: Chrome 130, Vercel }
+  - type: markdown
+    attributes: { value: "Não cole chaves, senhas ou dados pessoais. Falhas de segurança: veja SECURITY.md." }

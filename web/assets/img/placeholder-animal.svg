@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title description">
+  <title id="title">Imagem indisponível</title>
+  <desc id="description">Ilustração de uma pata indicando que a foto do animal não está disponível.</desc>
+  <rect width="800" height="600" fill="#f0e8dc"/>
+  <circle cx="400" cy="300" r="120" fill="#f6d9cb"/>
+  <circle cx="330" cy="260" r="26" fill="#d2603c"/>
+  <circle cx="400" cy="235" r="28" fill="#d2603c"/>
+  <circle cx="470" cy="260" r="26" fill="#d2603c"/>
+  <path d="M302 382c26-74 170-74 196 0 20 57-216 57-196 0z" fill="#d2603c"/>
+</svg>

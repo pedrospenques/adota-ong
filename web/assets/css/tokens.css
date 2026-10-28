@@ -1,0 +1,81 @@
+:root {
+  --color-white: #fff;
+  /* Contorno do visual "adesivo" e amarelo de destaque */
+  --color-ink: #33261a;
+  --color-sun: #f2c14e;
+  /* Neutros quentes (tom castanho/creme, puxados da logo) */
+  --color-slate-50: #faf6f0;
+  --color-slate-100: #f0e8dc;
+  --color-slate-200: #e0d2be;
+  --color-slate-300: #c7b196;
+  --color-slate-400: #a28b6c;
+  --color-slate-500: #7c6449;
+  --color-slate-600: #5f4b34;
+  --color-slate-700: #473627;
+  --color-slate-800: #33261a;
+  --color-slate-900: #201811;
+  --color-slate-950: #120d09;
+  /* Cor primária (terracota do coração da logo) */
+  --color-teal-50: #fbede7;
+  --color-teal-100: #f6d9cb;
+  --color-teal-200: #eec2ac;
+  --color-teal-300: #e4a17e;
+  --color-teal-400: #db8158;
+  --color-teal-500: #d2603c;
+  --color-teal-600: #b84b29;
+  --color-teal-700: #97391f;
+  --color-teal-800: #742b18;
+  --color-teal-900: #4f1d10;
+  /* Verde-sálvia (grama/folha da logo), usado nos status "disponível" */
+  --color-emerald-100: #e6ead9;
+  --color-emerald-300: #b3c08c;
+  --color-emerald-400: #96a76e;
+  --color-emerald-500: #77875a;
+  --color-emerald-600: #5e6c46;
+  --color-emerald-700: #4a5636;
+  --color-emerald-900: #2c3520;
+  --color-amber-100: #fef3c7;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-900: #78350f;
+  --color-rose-100: #ffe4e6;
+  --color-rose-600: #e11d48;
+  --color-purple-100: #f3e8ff;
+  --color-purple-700: #7e22ce;
+  --font-body: "Nunito", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-heading: "Bricolage Grotesque", "Nunito", system-ui, sans-serif;
+  /* Escala tipográfica: todo font-size do projeto deriva daqui, sem valores soltos. */
+  --text-2xs: .6875rem;
+  --text-xs: .75rem;
+  --text-sm: .8125rem;
+  --text-base: .875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --radius-sm: .5rem;
+  --radius-md: .75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-round: 999px;
+  /* Sombra dura (sem blur), parte do visual "adesivo" */
+  --shadow-sm: 3px 3px 0 var(--color-ink);
+  --shadow-md: 5px 5px 0 var(--color-ink);
+  --shadow-lg: 8px 8px 0 var(--color-ink);
+  --container: 80rem;
+  --content-narrow: 56rem;
+  --transition: 180ms ease;
+  --z-header: 40;
+  --z-dialog: 50;
+  --z-confirm: 60;
+}

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="pt-BR">
+  <body style="font-family: Arial, Helvetica, sans-serif; color: #201811; line-height: 1.5;">
+    <h2>Bem-vindo(a) ao ONG Exemplo!</h2>
+    <p>Para ativar sua conta, confirme que este e-mail é seu clicando no botão abaixo.</p>
+    <p>
+      <a href="{{ .ConfirmationURL }}"
+         style="display: inline-block; padding: 12px 20px; background: #b4531f; color: #ffffff; text-decoration: none; border-radius: 6px;">
+        Confirmar meu e-mail
+      </a>
+    </p>
+    <p>Se o botão não funcionar, copie e cole este endereço no navegador:<br />{{ .ConfirmationURL }}</p>
+    <p style="color: #6b5e52; font-size: 13px;">Se você não criou uma conta, ignore esta mensagem.</p>
+  </body>
+</html>

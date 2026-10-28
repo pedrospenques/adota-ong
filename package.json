@@ -1,0 +1,35 @@
+{
+  "name": "adota-ong",
+  "version": "1.0.0",
+  "description": "Sistema web gratuito e de código aberto para ONGs de proteção animal: adoção, doações via PIX, eventos, parceiros e mapa.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "ong",
+    "adocao",
+    "protecao-animal",
+    "supabase",
+    "pix",
+    "javascript"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pedrospenques/adota-ong.git"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "config": "node scripts/generate-config.mjs",
+    "schema": "node scripts/build-full-schema.mjs",
+    "test": "node --test \"tests/*.test.*\"",
+    "check:schema": "node scripts/build-full-schema.mjs && git diff --exit-code supabase/setup/full_schema.sql",
+    "pdf": "node scripts/build-pdfs.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "marked": "^18.1.2"
+  }
+}
