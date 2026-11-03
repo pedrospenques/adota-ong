@@ -13,10 +13,12 @@ Você vai: (1) copiar o projeto, (2) criar o banco no Supabase, (3) publicar o s
 
 ---
 
-## 1. Copiar o projeto (fork)
+## 1. Copiar o projeto
+
+O código é entregue em uma pasta (ou repositório) do projeto. Os arquivos citados neste guia (`supabase/setup/full_schema.sql`, `supabase/seed.sql` e `supabase/templates/confirmation.html`) fazem parte dessa pasta e também seguem **anexos** a este PDF.
 
 1. Entre no GitHub com a conta da ONG.
-2. Na página do repositório, clique em **Fork** e confirme. Você terá uma cópia sua, onde pode alterar textos e logo livremente.
+2. Se você tem acesso ao repositório do projeto, clique em **Fork** e confirme. Se recebeu a pasta como arquivo ZIP, crie um repositório novo na sua conta e envie os arquivos para ele (**Add file > Upload files**). Em ambos os casos você terá uma cópia sua, onde pode alterar textos e logo livremente.
 
 ## 2. Criar o projeto no Supabase
 
@@ -31,7 +33,7 @@ Escolha **uma** das opções.
 **Opção A: SQL Editor (mais simples, sem instalar nada)**
 
 1. No Supabase, abra **SQL Editor > New query**.
-2. Abra o arquivo [`supabase/setup/full_schema.sql`](../supabase/setup/full_schema.sql) deste repositório, copie **todo** o conteúdo e cole no editor.
+2. Abra o arquivo `supabase/setup/full_schema.sql` (anexo) do projeto, copie **todo** o conteúdo e cole no editor.
 3. Clique em **Run**. Deve terminar com *Success*. Isso cria tabelas, regras de segurança (RLS), funções, gatilhos e o *bucket* de imagens.
 
 > Rode **uma única vez**, em um projeto novo. Se der erro no meio, o mais seguro é criar outro projeto vazio e repetir, em vez de rodar de novo sobre um banco pela metade.
@@ -51,7 +53,7 @@ O `PROJECT_REF` é o trecho `abcdxyz` de `https://abcdxyz.supabase.co`. O CLI pe
 
 ### 2.2 Dados de demonstração (opcional)
 
-O arquivo [`supabase/seed.sql`](../supabase/seed.sql) cria animais, campanhas e eventos **fictícios** para você ver o sistema preenchido. Se quiser, cole-o no SQL Editor e execute. **Não use em um site que já esteja em operação real** e apague os dados de exemplo pelo painel administrativo antes de divulgar.
+O arquivo `supabase/seed.sql` (anexo) cria animais, campanhas e eventos **fictícios** para você ver o sistema preenchido. Se quiser, cole-o no SQL Editor e execute. **Não use em um site que já esteja em operação real** e apague os dados de exemplo pelo painel administrativo antes de divulgar.
 
 ### 2.3 Pegar a URL e a chave pública
 
@@ -103,7 +105,7 @@ Sem este passo o cadastro, a confirmação de e-mail e a recuperação de senha 
 2. Em **Site URL**, informe o endereço do seu site (ex.: `https://sua-ong.vercel.app`).
 3. Em **Redirect URLs**, adicione `https://sua-ong.vercel.app/**` (e, para testes locais, `http://localhost:8080/**`).
 4. Em **Authentication > Providers > Email**, mantenha **Confirm email** ativado.
-5. **E-mails de verdade:** o envio padrão do Supabase é limitado a poucas mensagens por hora e só entrega a membros da equipe do projeto. Para uso real, configure um SMTP em **Authentication > Emails > SMTP Settings** (ex.: Resend, Brevo, Amazon SES). Os textos em português estão em [`supabase/templates/confirmation.html`](../supabase/templates/confirmation.html); cole-os em **Authentication > Emails > Templates**.
+5. **E-mails de verdade:** o envio padrão do Supabase é limitado a poucas mensagens por hora e só entrega a membros da equipe do projeto. Para uso real, configure um SMTP em **Authentication > Emails > SMTP Settings** (ex.: Resend, Brevo, Amazon SES). Os textos em português estão em `supabase/templates/confirmation.html` (anexo); cole-os em **Authentication > Emails > Templates**.
 
 ## 5. Criar o primeiro administrador
 
@@ -161,6 +163,9 @@ Para um banco local descartável (exige Docker): `npx supabase start` e depois `
 
 | Sintoma | Causa provável e solução |
 | --- | --- |
+| Deploy falha com "The specified Root Directory ... does not exist" | O *Root Directory* da Vercel aponta para uma pasta que não existe (ex.: `vanilla`). Em **Settings > General > Root Directory**, deixe o campo **vazio** (não use `web`; o `vercel.json` já define a pasta publicada) e faça **Redeploy**. |
+| Deploy falha com `node scripts/generate-config.mjs exited with 1` | Faltam `SUPABASE_URL` e `SUPABASE_ANON_KEY` no ambiente **Production** (Settings > Environment Variables). Crie as duas, sem aspas nem espaços, e faça **Redeploy** sem cache. |
+| O site está no ar, mas sem as funções novas | O último deploy de produção não é o commit mais recente da `main` (um build falhou e a Vercel manteve a versão antiga). Veja a aba **Deployments**. |
 | Tela branca | Abriu o arquivo direto (`file://`) ou há erro de JavaScript. Use `npm start` e veja o Console (`F12`). |
 | Aviso para configurar `SUPABASE_URL` | As variáveis não foram definidas antes do deploy. Defina-as e **refaça o deploy** (variáveis só valem em um novo build). |
 | O build falha com "Defina SUPABASE_URL..." | Variável ausente, URL fora do formato `https://xxx.supabase.co` ou chave secreta usada por engano. |

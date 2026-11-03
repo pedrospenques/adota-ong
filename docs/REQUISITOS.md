@@ -20,6 +20,10 @@ Você **não precisa** de servidor próprio, programação nem cartão de crédi
 - O envio de e-mails padrão do Supabase tem limite muito baixo e serve só para testes. Para uso real, configure SMTP próprio.
 - Há limites de armazenamento de imagens, tráfego e usuários ativos por mês. Comprima as fotos antes de enviar.
 
+## Para quem só visita o site (público)
+
+Basta um celular ou computador com internet e um navegador atual, com JavaScript ativado. Não é preciso instalar nada. A permissão de localização do navegador é opcional (só ajuda a marcar um ponto no mapa).
+
 ## Para quem vai instalar e manter
 
 | Ferramenta | Versão | Quando é necessária |

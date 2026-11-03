@@ -2,13 +2,13 @@ import { getSupabase } from './supabase.js';
 import { appUrl, safeInternalPath } from './utils/url.js';
 
 export async function signUp({
-  email, password, nome, telefone, whatsapp, cidade, estado, cep, bairro, logradouro, numero, complemento, latitude, longitude, cpf,
+  email, password, nome, telefone, whatsapp, cidade, estado, cep, bairro, logradouro, numero, complemento, latitude, longitude, cpf, lar,
 }) {
   return getSupabase().auth.signUp({
     email,
     password,
     options: {
-      data: { nome, telefone, whatsapp, cidade, estado, cep, bairro, logradouro, numero, complemento, latitude, longitude, cpf },
+      data: { nome, telefone, whatsapp, cidade, estado, cep, bairro, logradouro, numero, complemento, latitude, longitude, cpf, lar },
       emailRedirectTo: appUrl('?view=login'),
     },
   });
@@ -54,7 +54,7 @@ export async function getCurrentProfile() {
 
   const { data, error } = await getSupabase()
     .from('usuarios')
-    .select('id,nome,telefone,whatsapp,email,cep,estado,cidade,bairro,logradouro,numero,complemento,latitude,longitude,tipo,avatar_url')
+    .select('id,nome,telefone,whatsapp,email,cep,estado,cidade,bairro,logradouro,numero,complemento,latitude,longitude,tipo,avatar_url,lar')
     .eq('id', session.user.id)
     .single();
 

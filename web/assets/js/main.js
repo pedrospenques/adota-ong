@@ -23,11 +23,22 @@ import {
   ValidationError, validateAnimalInput, validateCampaignInput, validateDonationInput, validateEventInput,
   validateMapPointInput, validatePartnerAdInput, validatePartnerInput, validateProfileInput, validateSignupInput, validatePassword, todayIso,
 } from './domain/validation.js';
+import {
+  emptyHomeProfile, normalizeHomeProfile, readHomeProfile, hasHomeFields, homeProfileFromFlat, homeProfileSummary,
+  descricaoOutrosAnimais, residenciaDoLar, isHomeProfileEmpty,
+  TIPOS_MORADIA, TIPOS_COM_ANDAR, REGIMES_MORADIA, PERMITE_ANIMAIS, SIM_NAO, QUINTAL_TAMANHOS, QUINTAL_FECHAMENTOS,
+  PROTECAO_JANELAS, PRESENCA_EM_CASA, ONDE_VAI_FICAR, TIPOS_PET,
+} from './domain/home-profile.js';
 
 import {
-  listarAnimais, obterAnimalPorId, cadastrarAnimalRapido, atualizarAnimal,
+  listarAnimais, obterAnimalPorId, cadastrarAnimalRapido, atualizarAnimal, atualizarRequisitosAnimal,
   salvarFotoAnimal, excluirAnimal, atualizarStatusAnimal,
 } from './data/animals.js';
+import {
+  normalizeAnimalRequirements, readAnimalRequirements, hasRequirementFields, animalRequirementsFromFlat,
+  animalRequirementsSummary, sameAnimalRequirements, evaluateAnimalMatch, passesHomeFilter, animalHasFeatures, countActiveFeatureFilters, FILTROS_REQUISITOS, NIVEL,
+  REQ_APARTAMENTO, REQ_QUINTAL, REQ_CRIANCAS, REQ_OUTROS_ANIMAIS, REQ_COMPANHIA, REQ_ONDE_VIVE, REQ_ENERGIA,
+} from './domain/animal-requirements.js';
 import { listarCampanhas, obterCampanhaPorId, cadastrarCampanha, atualizarCampanha, atualizarStatusCampanha, excluirCampanha } from './data/campaigns.js';
 import {
   listarFeedPublico, listarMinhasDoacoes, listarDoacoesAdmin,
@@ -51,7 +62,7 @@ import {
   listarMeusAnuncios, obterAnuncioParceiroPorId, cadastrarAnuncioParceiro, atualizarAnuncioParceiro,
   alternarStatusAnuncioParceiro, excluirAnuncioParceiro,
 } from './data/partner-ads.js';
-import { obterPerfilAtual, atualizarPerfil } from './data/profile.js';
+import { obterPerfilAtual, atualizarPerfil, atualizarLar } from './data/profile.js';
 import { listarUsuariosAdmin, atualizarTipoUsuarioAdmin } from './data/users.js';
 import { ESTATUTO } from './data/statute.js';
 import QRCode from 'https://esm.sh/qrcode@1.5.4';
@@ -69,7 +80,7 @@ const state = {
   dialog: null,
   animalPhotoIndex: 0,
   copied: false,
-  animalFilters: { search: '', especie: 'ALL', porte: 'ALL', genero: 'ALL', cidade: 'ALL', somenteCastrados: false, somenteNecessidadesEspeciais: false },
+  animalFilters: filtrosAnimaisPadrao(),
   pix: { selectedAmount: 50, customAmount: '', tab: 'QR', submitted: false },
   adoption: { possuiOutrosAnimais: false, submittedId: null },
   mapType: 'ALL',
@@ -639,6 +650,181 @@ function renderEnderecoFields(values = {}, { required = true, showMap = true, ma
     </div>` : ''}`;
 }
 
+/* ------------------------------------------------------ "Como é o seu lar" */
+
+/** Atributos de um bloco que só aparece quando `lar_<campo>` vale um dos `valores` (ver syncHomeFields). */
+function larQuando(campo, valores, atual) {
+  return `data-lar-when="lar_${campo}=${valores.join(',')}" ${valores.includes(atual) ? '' : 'hidden'}`;
+}
+
+function larSelect(campo, rotulo, opcoes, valor) {
+  return `<label><span class="form-label">${escapeHtml(rotulo)}</span><select name="lar_${campo}"><option value="">Selecione</option>${opcoes.map(([v, r]) => `<option value="${v}" ${selected(valor, v)}>${escapeHtml(r)}</option>`).join('')}</select></label>`;
+}
+
+function larNumero(campo, rotulo, valor, placeholder = '') {
+  return `<label><span class="form-label">${escapeHtml(rotulo)}</span><input name="lar_${campo}" type="number" inputmode="numeric" step="1" placeholder="${escapeHtml(placeholder)}" value="${escapeHtml(valor ?? '')}" /></label>`;
+}
+
+function larCheckbox(campo, rotulo, valor) {
+  return `<label class="checkbox-field checkbox-field--boxed"><input name="lar_${campo}" type="checkbox" ${checked(valor)} /> ${escapeHtml(rotulo)}</label>`;
+}
+
+/** Campos do perfil do lar, usados no cadastro (variante 'cadastro') e em "Minha conta" (variante 'perfil'). */
+function renderLarFields(valores, { variante = 'perfil' } = {}) {
+  const lar = normalizeHomeProfile(valores);
+  const grade = variante === 'cadastro' ? 'signup-grid' : 'filter-row';
+  // Os blocos condicionais usam `hidden`, então não podem ter classe que defina `display` (por isso a grade fica num filho).
+  return `
+    <p class="text-sm text-muted">Opcional. Essas informações ajudam a ONG a indicar o bichinho mais compatível com a sua casa. Você pode alterar depois em "Minha conta".</p>
+
+    <h4 class="block-label">Moradia</h4>
+    <div class="${grade}">
+      ${larSelect('tipoMoradia', 'Tipo de moradia', TIPOS_MORADIA, lar.tipoMoradia)}
+      <div ${larQuando('tipoMoradia', TIPOS_COM_ANDAR, lar.tipoMoradia)}>${larNumero('andar', 'Em qual andar?', lar.andar, '0 = térreo')}</div>
+      ${larSelect('regime', 'A moradia é', REGIMES_MORADIA, lar.regime)}
+      ${larSelect('permiteAnimais', 'Contrato, condomínio ou proprietário permitem animais?', PERMITE_ANIMAIS, lar.permiteAnimais)}
+    </div>
+
+    <h4 class="block-label">Quintal e área externa</h4>
+    <div class="${grade}">
+      ${larSelect('quintal', 'Tem quintal ou área externa?', SIM_NAO, lar.quintal)}
+      <div ${larQuando('quintal', ['SIM'], lar.quintal)}>${larSelect('quintalTamanho', 'Tamanho do quintal', QUINTAL_TAMANHOS, lar.quintalTamanho)}</div>
+      <div ${larQuando('quintal', ['SIM'], lar.quintal)}>${larSelect('quintalFechamento', 'O quintal é fechado?', QUINTAL_FECHAMENTOS, lar.quintalFechamento)}</div>
+      <div ${larQuando('quintal', ['SIM'], lar.quintal)}>${larCheckbox('quintalAreaCoberta', 'Tem área coberta/abrigo para o animal', lar.quintalAreaCoberta)}</div>
+    </div>
+
+    <h4 class="block-label">Janelas e sacadas</h4>
+    <div class="${grade}">
+      ${larSelect('protecaoJanelas', 'Telas ou grades de proteção', PROTECAO_JANELAS, lar.protecaoJanelas)}
+    </div>
+
+    <h4 class="block-label">Rotina e moradores</h4>
+    <div class="${grade}">
+      ${larNumero('moradores', 'Quantas pessoas moram na casa?', lar.moradores)}
+      ${larSelect('presencaEmCasa', 'Presença em casa durante o dia', PRESENCA_EM_CASA, lar.presencaEmCasa)}
+      ${larSelect('ondeVaiFicar', 'Onde o animal vai ficar?', ONDE_VAI_FICAR, lar.ondeVaiFicar)}
+      ${larCheckbox('temCriancas', 'Há crianças em casa', lar.temCriancas)}
+    </div>
+
+    <h4 class="block-label">Outros animais</h4>
+    <div class="${grade}">
+      ${larSelect('outrosAnimais', 'Tem outros animais em casa?', SIM_NAO, lar.outrosAnimais)}
+    </div>
+    <div ${larQuando('outrosAnimais', ['SIM'], lar.outrosAnimais)}>
+      <div class="form-grid">
+        <div class="cluster cluster--tight">${TIPOS_PET.map(([v, r]) => larCheckbox(`pet_${v}`, r, lar.pets.includes(v))).join('')}</div>
+        <div class="${grade}">
+          ${larNumero('petsQuantidade', 'Quantos animais no total?', lar.petsQuantidade)}
+          ${larCheckbox('petsVacinados', 'Todos vacinados', lar.petsVacinados)}
+          ${larCheckbox('petsCastrados', 'Todos castrados', lar.petsCastrados)}
+        </div>
+        <label><span class="form-label">Detalhes (opcional)</span><input name="lar_petsDetalhes" maxlength="300" placeholder="Ex.: um cão adulto de porte médio e uma gata" value="${escapeHtml(lar.petsDetalhes)}" /></label>
+      </div>
+    </div>
+
+    <label><span class="form-label">Algo mais que a ONG deva saber sobre o seu lar? (opcional)</span><textarea name="lar_observacoes" rows="2" maxlength="400" placeholder="Ex.: rua movimentada, portão com trava, vizinhos com animais...">${escapeHtml(lar.observacoes)}</textarea></label>`;
+}
+
+/** Mostra ou esconde os blocos dependentes (`data-lar-when="lar_campo=A,B"`) conforme as respostas atuais do formulário. */
+function syncHomeFields(form) {
+  form?.querySelectorAll('[data-lar-when]').forEach((bloco) => {
+    const [campo, valores = ''] = bloco.dataset.larWhen.split('=');
+    bloco.hidden = !valores.split(',').includes(form.elements[campo]?.value);
+  });
+}
+
+function renderLarResumo(lar) {
+  const itens = homeProfileSummary(lar);
+  return itens.length
+    ? `<div class="chip-row mt-3">${itens.map((item) => `<span class="chip">${escapeHtml(item)}</span>`).join('')}</div>`
+    : '<p class="text-sm text-muted mt-3">Você ainda não contou como é o seu lar. Essas informações ajudam a ONG a indicar o animal mais compatível.</p>';
+}
+
+function larResumoAdmin(lar) {
+  const itens = homeProfileSummary(lar);
+  return itens.length ? `<span class="admin-row__meta">${escapeHtml(itens.join(' • '))}</span>` : '';
+}
+
+/* ------------------------------------------- compatibilidade animal x lar */
+
+const ROTULO_NIVEL = {
+  [NIVEL.COMPATIVEL]: ['badge--available', 'Combina com o seu lar', 'Combina com o seu lar'],
+  [NIVEL.ATENCAO]: ['badge--pending', 'Combina, com pontos de atenção', 'Combina, mas com pontos de atenção'],
+  [NIVEL.INCOMPATIVEL]: ['badge--neutral', 'Pouco compatível com o seu lar', 'Pode não ser a melhor combinação'],
+};
+
+function badgeCompatibilidadeLar(animal) {
+  if (!state.profile || isHomeProfileEmpty(state.profile.lar)) return '';
+  const item = ROTULO_NIVEL[evaluateAnimalMatch(animal, state.profile.lar).nivel];
+  return item ? `<div class="chip-row"><span class="badge ${item[0]}">${item[1]}</span></div>` : '';
+}
+
+/** Bloco do detalhe do animal: o que ele precisa e, para quem está logado, como isso se compara ao lar. */
+function renderCompatibilidadeComLar(animal) {
+  const resumo = animalRequirementsSummary(animal.requisitos_lar);
+  if (!resumo.length) return '';
+  const chips = `<div><h4 class="block-label">Rotina e ambiente ideais</h4><div class="chip-row">${resumo.map((c) => `<span class="chip">${escapeHtml(c)}</span>`).join('')}</div></div>`;
+
+  let comparacao;
+  if (!state.profile) {
+    comparacao = '<p class="text-sm text-muted">Entre na sua conta e conte como é o seu lar para ver se ele combina com este animal.</p>';
+  } else {
+    const r = evaluateAnimalMatch(animal, state.profile.lar);
+    if (r.nivel === NIVEL.SEM_PERFIL) {
+      comparacao = '<p class="text-sm text-muted">Conte como é o seu lar para ver se ele combina com este animal. <button type="button" data-tab="perfil" class="text-link">Detalhar meu lar</button></p>';
+    } else if (r.nivel === NIVEL.INDEFINIDO) {
+      comparacao = '<p class="text-sm text-muted">Ainda não há informações suficientes para comparar este animal com o seu lar.</p>';
+    } else {
+      const ordem = { bloqueio: 0, atencao: 1, ok: 2 };
+      const icone = { ok: ic('check'), atencao: ic('warning'), bloqueio: ic('close') };
+      const linhas = [...r.motivos].sort((a, b) => ordem[a.tipo] - ordem[b.tipo])
+        .map((m) => `<div class="compat-item ${m.tipo === 'ok' ? 'compat-item--yes' : 'compat-item--no'}">${icone[m.tipo]} ${escapeHtml(m.texto)}</div>`).join('');
+      comparacao = `<div><h4 class="block-label">${ROTULO_NIVEL[r.nivel][2]}</h4><div class="compat-grid">${linhas}</div><p class="text-sm text-muted mt-2">Comparação com base nas suas respostas em "Como é o seu lar" (${r.avaliados} ${r.avaliados === 1 ? 'critério' : 'critérios'}). A decisão final é sempre da ONG, na entrevista.</p></div>`;
+    }
+  }
+  return `${chips}${comparacao}`;
+}
+
+/** Campos "Compatibilidade com o lar" do cadastro de animais (admin). Nomes com prefixo `req_`. */
+function reqQuando(campo, valores, atual) {
+  return `data-lar-when="req_${campo}=${valores.join(',')}" ${valores.includes(atual) ? '' : 'hidden'}`;
+}
+
+function reqSelect(campo, rotulo, opcoes, valor) {
+  return `<label><span class="form-label">${escapeHtml(rotulo)}</span><select name="req_${campo}"><option value="">Não informado</option>${opcoes.map(([v, r]) => `<option value="${v}" ${selected(valor, v)}>${escapeHtml(r)}</option>`).join('')}</select></label>`;
+}
+
+function reqCheckbox(campo, rotulo, valor) {
+  return `<label class="checkbox-field checkbox-field--boxed"><input name="req_${campo}" type="checkbox" ${checked(valor)} /> ${escapeHtml(rotulo)}</label>`;
+}
+
+function renderRequisitosAnimalFields(valores) {
+  const req = normalizeAnimalRequirements(valores);
+  return `
+    <h4 class="block-label">Compatibilidade com o lar do adotante</h4>
+    <p class="text-sm text-muted">Estas respostas são comparadas com "Como é o seu lar" de quem quer adotar e alimentam os filtros do catálogo. Deixe em "Não informado" o que ainda não foi observado: esse critério simplesmente não entra na comparação.</p>
+    <div class="filter-row">
+      ${reqSelect('apartamento', 'Pode viver em apartamento?', REQ_APARTAMENTO, req.apartamento)}
+      ${reqSelect('quintal', 'Precisa de quintal?', REQ_QUINTAL, req.quintal)}
+      <div ${reqQuando('quintal', ['DESEJAVEL', 'OBRIGATORIO'], req.quintal)}>${reqCheckbox('exigeQuintalFechado', 'O quintal precisa ser totalmente fechado', req.exigeQuintalFechado)}</div>
+      ${reqSelect('criancas', 'Convive com crianças?', REQ_CRIANCAS, req.criancas)}
+      ${reqSelect('outrosAnimais', 'Convive com outros animais?', REQ_OUTROS_ANIMAIS, req.outrosAnimais)}
+    </div>
+    <div ${reqQuando('outrosAnimais', ['SIM', 'SELETIVO'], req.outrosAnimais)}>
+      <div class="form-grid">
+        <span class="form-label">Já foi avaliado(a) com:</span>
+        <div class="cluster cluster--tight">${TIPOS_PET.map(([v, r]) => reqCheckbox(`pet_${v}`, r, req.convivePets.includes(v))).join('')}</div>
+      </div>
+    </div>
+    <div class="filter-row">
+      ${reqSelect('companhia', 'Quanto tempo aguenta sozinho(a)?', REQ_COMPANHIA, req.companhia)}
+      ${reqSelect('ondeVive', 'Onde deve viver?', REQ_ONDE_VIVE, req.ondeVive)}
+      ${reqSelect('energia', 'Nível de energia', REQ_ENERGIA, req.energia)}
+      ${reqCheckbox('exigeTelaJanelas', 'Exige tela ou grade em janelas e sacadas', req.exigeTelaJanelas)}
+    </div>
+    <label><span class="form-label">Observações para a triagem (opcional)</span><textarea name="req_observacoes" rows="2" maxlength="300" placeholder="Ex.: reativo com cães machos, ainda em adaptação...">${escapeHtml(req.observacoes)}</textarea></label>`;
+}
+
 function locationDraftFor(formId) {
   return state.locationFormDrafts[formId] || {};
 }
@@ -748,7 +934,17 @@ function renderResourceState({
   return content;
 }
 
-function filtrarAnimais(lista, filtros) {
+function filtrosAnimaisPadrao() {
+  return {
+    search: '', especie: 'ALL', porte: 'ALL', genero: 'ALL', cidade: 'ALL',
+    somenteCastrados: false, somenteNecessidadesEspeciais: false,
+    status: 'ALL',
+    lar: 'ALL', // 'ALL' | 'COMPATIVEL' | 'ATENCAO': compara o animal com "Como é o seu lar"
+    caracteristicas: {}, // { chave de FILTROS_REQUISITOS: valor escolhido }; vazio = indiferente
+  };
+}
+
+function filtrarAnimais(lista, filtros, lar = null) {
   let resultado = lista;
   if (filtros.search) {
     const termo = filtros.search.toLowerCase();
@@ -763,6 +959,10 @@ function filtrarAnimais(lista, filtros) {
   if (filtros.cidade && filtros.cidade !== 'ALL') resultado = resultado.filter((a) => cidadeEstadoLabel(a) === filtros.cidade);
   if (filtros.somenteCastrados) resultado = resultado.filter((a) => a.castrado);
   if (filtros.somenteNecessidadesEspeciais) resultado = resultado.filter((a) => Boolean(a.necessidades_especiais));
+  if (filtros.status && filtros.status !== 'ALL') resultado = resultado.filter((a) => a.status === filtros.status);
+  if (countActiveFeatureFilters(filtros.caracteristicas)) resultado = resultado.filter((a) => animalHasFeatures(a, filtros.caracteristicas));
+  // Sem perfil de lar preenchido não há com o que comparar: o filtro não se aplica (a tela avisa).
+  if (filtros.lar && filtros.lar !== 'ALL' && !isHomeProfileEmpty(lar)) resultado = resultado.filter((a) => passesHomeFilter(a, lar, filtros.lar));
   return resultado;
 }
 
@@ -1034,6 +1234,7 @@ function cartaoAnimalCatalogo(animal) {
           </div>
           <p class="animal-card__excerpt">${escapeHtml(animal.historia)}</p>
           <div class="chip-row">${animal.comportamentos.map((c) => `<span class="chip">${escapeHtml(c)}</span>`).join('')}</div>
+          ${badgeCompatibilidadeLar(animal)}
         </div>
       </div>
       <div class="animal-card__actions animal-card__actions--split">
@@ -1047,9 +1248,11 @@ function renderAnimais() {
   ensureLoaded('animais', () => listarAnimais());
   const f = state.animalFilters;
   const todos = state.cache.animais || [];
-  const animais = filtrarAnimais(todos, f);
+  const animais = filtrarAnimais(todos, f, state.profile?.lar);
   const cidades = [...new Set(todos.map((a) => cidadeEstadoLabel(a)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  const temFiltros = f.search || f.especie !== 'ALL' || f.porte !== 'ALL' || f.genero !== 'ALL' || f.cidade !== 'ALL' || f.somenteCastrados || f.somenteNecessidadesEspeciais;
+  const temFiltros = f.search || f.especie !== 'ALL' || f.porte !== 'ALL' || f.genero !== 'ALL' || f.cidade !== 'ALL' || f.somenteCastrados || f.somenteNecessidadesEspeciais || f.status !== 'ALL' || f.lar !== 'ALL' || countActiveFeatureFilters(f.caracteristicas);
+  const semPerfilLar = !state.profile || isHomeProfileEmpty(state.profile.lar);
+  const filtrandoCompat = f.lar !== 'ALL' || countActiveFeatureFilters(f.caracteristicas) > 0;
 
   return `
     <div>
@@ -1062,15 +1265,24 @@ function renderAnimais() {
       <section class="card filter-panel section" aria-label="Filtros de animais">
         <div class="search-field"><span class="search-field__icon">${ic('search')}</span><input id="animal-search" type="search" placeholder="Buscar por nome, raça, história ou local de resgate..." value="${escapeHtml(f.search)}" /></div>
         <div class="filter-row">
-          <label><span class="form-label">Espécie</span><select id="filter-especie"><option value="ALL" ${selected(f.especie, 'ALL')}>Todas as espécies</option><option value="CAO" ${selected(f.especie, 'CAO')}>Cães</option><option value="GATO" ${selected(f.especie, 'GATO')}>Gatos</option></select></label>
+          <label><span class="form-label">Espécie</span><select id="filter-especie"><option value="ALL" ${selected(f.especie, 'ALL')}>Todas as espécies</option><option value="CAO" ${selected(f.especie, 'CAO')}>Cães</option><option value="GATO" ${selected(f.especie, 'GATO')}>Gatos</option><option value="OUTRO" ${selected(f.especie, 'OUTRO')}>Outros</option></select></label>
           <label><span class="form-label">Porte</span><select id="filter-porte"><option value="ALL" ${selected(f.porte, 'ALL')}>Todos os portes</option><option value="PORTE_PEQUENO" ${selected(f.porte, 'PORTE_PEQUENO')}>Pequeno</option><option value="PORTE_MEDIO" ${selected(f.porte, 'PORTE_MEDIO')}>Médio</option><option value="PORTE_GRANDE" ${selected(f.porte, 'PORTE_GRANDE')}>Grande</option></select></label>
           <label><span class="form-label">Gênero</span><select id="filter-genero"><option value="ALL" ${selected(f.genero, 'ALL')}>Todos</option><option value="MACHO" ${selected(f.genero, 'MACHO')}>Macho</option><option value="FEMEA" ${selected(f.genero, 'FEMEA')}>Fêmea</option><option value="NAO_INFORMADO" ${selected(f.genero, 'NAO_INFORMADO')}>Não informado</option></select></label>
-          ${cidades.length > 1 ? `<label><span class="form-label">Cidade</span><select id="filter-cidade"><option value="ALL" ${selected(f.cidade, 'ALL')}>Todas as cidades</option>${cidades.map((cidade) => `<option value="${escapeHtml(cidade)}" ${selected(f.cidade, cidade)}>${escapeHtml(cidade)}</option>`).join('')}</select></label>` : ''}
+          ${cidades.length > 0 ? `<label><span class="form-label">Cidade</span><select id="filter-cidade"><option value="ALL" ${selected(f.cidade, 'ALL')}>Todas as cidades</option>${cidades.map((cidade) => `<option value="${escapeHtml(cidade)}" ${selected(f.cidade, cidade)}>${escapeHtml(cidade)}</option>`).join('')}</select></label>` : ''}
+          <label><span class="form-label">Situação</span><select id="filter-status"><option value="ALL" ${selected(f.status, 'ALL')}>Todas</option><option value="DISPONIVEL" ${selected(f.status, 'DISPONIVEL')}>Disponíveis para adoção</option><option value="EM_TRATAMENTO" ${selected(f.status, 'EM_TRATAMENTO')}>Em tratamento</option><option value="EM_ANALISE" ${selected(f.status, 'EM_ANALISE')}>Em análise de adoção</option></select></label>
           <div class="filter-panel__inline">
             <label class="checkbox-field"><input id="filter-castrado" type="checkbox" ${checked(f.somenteCastrados)} /> Somente castrados</label>
             <label class="checkbox-field"><input id="filter-especial" type="checkbox" ${checked(f.somenteNecessidadesEspeciais)} /> Necessidades especiais</label>
           </div>
         </div>
+        <h4 class="block-label">Compatibilidade com o lar</h4>
+        <div class="filter-row">
+          <label><span class="form-label">Combina com o meu lar</span><select id="filter-lar"><option value="ALL" ${selected(f.lar, 'ALL')}>Todos os animais</option><option value="COMPATIVEL" ${selected(f.lar, 'COMPATIVEL')}>Somente os que combinam</option><option value="ATENCAO" ${selected(f.lar, 'ATENCAO')}>Combinam, inclusive com pontos de atenção</option></select></label>
+          ${FILTROS_REQUISITOS.map((filtro) => `<label><span class="form-label">${escapeHtml(filtro.rotulo)}</span><select data-filter-req="${filtro.chave}"><option value="">Indiferente</option>${filtro.opcoes.map(([valor, rotulo]) => `<option value="${valor}" ${selected(f.caracteristicas[filtro.chave] || '', valor)}>${escapeHtml(rotulo)}</option>`).join('')}</select></label>`).join('')}
+        </div>
+        ${!state.profile ? '<p class="text-sm text-muted">Para usar "Combina com o meu lar", entre na sua conta e preencha "Como é o seu lar". Os filtros de característica funcionam para todos.</p>'
+          : semPerfilLar ? '<p class="text-sm text-muted">Para usar "Combina com o meu lar", preencha "Como é o seu lar" em <button type="button" data-tab="perfil" class="text-link">Minha conta</button>. Os filtros de característica funcionam normalmente.</p>' : ''}
+        ${filtrandoCompat ? '<p class="text-sm text-muted">Animais cuja ficha ainda não tem essas características cadastradas não aparecem nestes filtros.</p>' : ''}
         ${temFiltros ? `<div class="filter-panel__clear"><button type="button" data-action="reset-filters" class="text-link">${ic('reset')} Limpar filtros</button></div>` : ''}
       </section>
 
@@ -1494,6 +1706,8 @@ function renderPerfil() {
   const adocoes = state.cache.minhasAdocoes || [];
   const doacoes = state.cache.minhasDoacoes || [];
   const eventos = (state.cache.eventos || []).filter((e) => (state.cache.minhasInscricoes || []).includes(e.id));
+  const rascunhoPerfil = getFormDraft('profile-form');
+  const larEmEdicao = hasHomeFields(rascunhoPerfil) ? homeProfileFromFlat(rascunhoPerfil) : usuario.lar;
 
   const badgeDoacao = (d) => `<span class="badge ${d.status === 'CONFIRMADO' ? 'badge--available' : d.status === 'REJEITADO' ? 'badge--rejected' : 'badge--pending'}">${d.status === 'CONFIRMADO' ? 'Confirmada' : d.status === 'REJEITADO' ? 'Rejeitada' : 'Aguardando'}</span>`;
 
@@ -1511,6 +1725,15 @@ function renderPerfil() {
         </div>
       </section>
 
+      ${state.profileEditing ? '' : `
+      <section class="card prose-card section">
+        <div class="row-between row-between--tight">
+          <h2 class="cluster cluster--tight">${ic('shop')} Como é o meu lar</h2>
+          <button type="button" data-action="toggle-profile-edit" class="btn btn--secondary btn--small">${ic('edit')} ${homeProfileSummary(usuario.lar).length ? 'Editar' : 'Detalhar'}</button>
+        </div>
+        ${renderLarResumo(usuario.lar)}
+      </section>`}
+
       ${state.profileEditing ? `
       <form id="profile-form" autocomplete="off" class="card prose-card section form-grid">
         <h3 class="heading-xs">Atualizar informações pessoais</h3>
@@ -1519,7 +1742,9 @@ function renderPerfil() {
           <label><span class="form-label">Telefone/WhatsApp</span><input name="telefone" data-mask="phone" required maxlength="15" value="${escapeHtml(usuario.telefone || '')}" /></label>
           <label><span class="form-label">E-mail (somente leitura)</span><input value="${escapeHtml(usuario.email)}" disabled /></label>
         </div>
-        ${renderEnderecoFields({ ...usuario, ...locationDraftFor('profile-form') }, { required: true, showMap: true })}
+        ${renderEnderecoFields({ ...usuario, ...locationDraftFor('profile-form'), latitude: null, longitude: null }, { required: true, showMap: false })}
+        <h3 class="heading-xs">Como é o seu lar</h3>
+        ${renderLarFields(larEmEdicao, { variante: 'perfil' })}
         <div class="form-row-end">${state.authError ? `<p class="form-error form-error--push">${escapeHtml(state.authError)}</p>` : ''}<button type="submit" class="btn btn--primary" ${state.authBusy ? 'disabled' : ''}>${state.authBusy ? 'Salvando…' : 'Salvar alterações'}</button></div>
       </form>` : ''}
 
@@ -1584,6 +1809,10 @@ function renderCadastro() {
             <label><span class="form-label">Telefone/WhatsApp *</span><input name="telefone" data-mask="phone" required maxlength="15" autocomplete="off" placeholder="(11) 99999-9999" value="${escapeHtml(draft.telefone ?? '')}" /></label>
           </div>
           ${renderEnderecoFields(signupAddressDraft(), { required: true, showMap: false, layout: 'signup' })}
+        </div>
+        <div class="signup-section">
+          <h2>Como é o seu lar <span class="text-sm text-muted">(opcional)</span></h2>
+          ${renderLarFields(hasHomeFields(draft) ? homeProfileFromFlat(draft) : emptyHomeProfile(), { variante: 'cadastro' })}
         </div>
         <div class="signup-section">
           <h2>Acesso</h2>
@@ -1685,7 +1914,7 @@ function renderAdminAdocoes() {
         meta: escapeHtml(a.motivo || '').slice(0, 120),
         image: fotoAnimal(a.animais || {}, 0, { size: 'thumb' }),
       })),
-      adminCell('Perfil', `<span>${escapeHtml(a.residencia || '—')}</span><span class="admin-row__meta">${a.horas_sozinho ?? 0}h sozinho • ${escapeHtml(a.experiencia || '—')}</span><span class="admin-row__meta">${a.possui_outros_animais ? escapeHtml(a.detalhes_outros_animais || 'Tem outros pets') : 'Sem outros pets'}</span>`),
+      adminCell('Perfil', `<span>${escapeHtml(a.residencia || '—')}</span><span class="admin-row__meta">${a.horas_sozinho ?? 0}h sozinho • ${escapeHtml(a.experiencia || '—')}</span><span class="admin-row__meta">${a.possui_outros_animais ? escapeHtml(a.detalhes_outros_animais || 'Tem outros pets') : 'Sem outros pets'}</span>${larResumoAdmin(a.usuarios?.lar)}`),
       adminCell('Status', adminStatusBadge(statusAdocaoLabel(a.status), statusType)),
       adminCell('Ações', pendente ? `<div class="admin-row__actions"><button type="button" data-action="approve-adoption" data-id="${a.id}" class="btn btn--primary btn--small">${ic('check')} Aprovar</button><button type="button" data-action="reject-adoption" data-id="${a.id}" class="btn btn--danger btn--small">${ic('close')} Recusar</button></div>` : '<span class="admin-row__meta">Sem ação pendente</span>', 'admin-table__cell--actions'),
     ].join('');
@@ -1728,6 +1957,7 @@ function renderAnimalAdminForm(animal = null, { modal = false } = {}) {
   const isEdit = Boolean(animal);
   const draft = isEdit ? getFormDraft('admin-animal-form') : getFormDraft('admin-animal');
   const fotoAtual = animal ? fotoAnimal(animal, 0, { size: 'preview' }) : '';
+  const requisitosAtuais = hasRequirementFields(draft) ? animalRequirementsFromFlat(draft) : animal?.requisitos_lar;
   return `
     <form id="admin-animal-form" data-draft-key="${isEdit ? 'admin-animal-form' : 'admin-animal'}" autocomplete="off" class="${modal ? 'form-grid' : 'card prose-card form-grid mb-6'}">
       ${modal ? '' : `<h3 class="heading-xs">${isEdit ? 'Editar animal' : 'Novo resgatado'}</h3>`}
@@ -1745,6 +1975,7 @@ function renderAnimalAdminForm(animal = null, { modal = false } = {}) {
       </div>
       <label><span class="form-label">Local de resgate</span><input name="localResgate" maxlength="120" value="${escapeHtml(draft.localResgate ?? animal?.local_resgate ?? '')}" /></label>
       ${renderEnderecoFields({ ...getEnderecoFromEntity(animal || {}), ...draft, ...locationDraftFor('admin-animal-form') }, { required: false, showMap: true, mapOptional: true })}
+      ${renderRequisitosAnimalFields(requisitosAtuais)}
       ${imageFileField({ name: 'fotoArquivo', label: 'Foto principal', currentUrl: fotoAtual })}
       <label><span class="form-label">História do resgate *</span><textarea name="historia" required minlength="10" maxlength="900" rows="3">${escapeHtml(draft.historia ?? animal?.historia ?? '')}</textarea></label>
       <div class="button-group"><button type="button" data-action="${modal ? 'cancel-animal-edit' : 'cancel-animal-form'}" class="btn btn--secondary" ${state.authBusy ? 'disabled' : ''}>Cancelar</button>${submitButton({ idleLabel: isEdit ? 'Salvar alterações' : 'Salvar cadastro', busy: state.authBusy })}</div>
@@ -2239,6 +2470,7 @@ function renderModalAnimal(animal) {
           ${itemCompatibilidade(animal.compativel_apartamento, 'Apto para apartamento')}
           ${itemCompatibilidade(animal.compativel_quintal, 'Precisa de quintal/espaço')}
         </div></div>
+        ${renderCompatibilidadeComLar(animal)}
         ${animal.necessidades_especiais ? `<div class="callout callout--amber"><strong>${ic('warning')} Cuidados especiais</strong><p class="mt-1">${escapeHtml(animal.necessidades_especiais)}</p></div>` : ''}
         <button type="button" data-action="animal-adopt" data-id="${animal.id}" ${podeAdotar ? '' : 'disabled'} class="btn btn--primary btn--large btn--block">${ic('heart')} ${rotuloAdocao}</button>
       </div>
@@ -2248,6 +2480,7 @@ function renderModalAnimal(animal) {
 function renderModalAdocao(animal) {
   const usuario = state.profile;
   const draft = getFormDraft('adoption-form');
+  const residenciaInicial = draft.residencia ?? (residenciaDoLar(usuario?.lar) || 'CASA');
   if (state.adoption.submittedId) {
     const link = linkWhatsAppAdocao(animal.nome, usuario?.nome || 'Candidato', state.adoption.submittedId);
     return modalBackdrop(`
@@ -2276,14 +2509,14 @@ function renderModalAdocao(animal) {
         <form id="adoption-form" autocomplete="off" class="form-grid">
           <div class="detail-block">Candidato(a): <strong>${escapeHtml(usuario.nome)}</strong> — ${escapeHtml(usuario.telefone || '')} • ${escapeHtml(usuario.cidade || '')}</div>
           <div class="filter-row filter-row--fixed">
-            <label><span class="form-label">Tipo de residência *</span><select name="residencia"><option value="CASA" ${selected(draft.residencia ?? 'CASA', 'CASA')}>Casa de bairro/fechada</option><option value="APARTAMENTO" ${selected(draft.residencia, 'APARTAMENTO')}>Apartamento (com/sem telas)</option><option value="CHACARA" ${selected(draft.residencia, 'CHACARA')}>Chácara/sítio</option></select></label>
+            <label><span class="form-label">Tipo de residência *</span><select name="residencia"><option value="CASA" ${selected(residenciaInicial, 'CASA')}>Casa de bairro/fechada</option><option value="APARTAMENTO" ${selected(residenciaInicial, 'APARTAMENTO')}>Apartamento (com/sem telas)</option><option value="CHACARA" ${selected(residenciaInicial, 'CHACARA')}>Chácara/sítio</option></select></label>
             <label><span class="form-label">Experiência prévia com pets *</span><select name="experiencia"><option value="EXPERIENTE" ${selected(draft.experiencia, 'EXPERIENTE')}>Já tive/tenho outros animais</option><option value="BASICA" ${selected(draft.experiencia ?? 'BASICA', 'BASICA')}>Conhecimento básico</option><option value="NENHUMA" ${selected(draft.experiencia, 'NENHUMA')}>Será meu primeiro animal</option></select></label>
           </div>
           <div class="detail-block detail-block--stack">
             <div class="field-toggle-row"><span>Atualmente possui outros animais em casa?</span>
               <div class="toggle-group"><button type="button" data-action="other-pets" data-value="true" class="toggle-button ${state.adoption.possuiOutrosAnimais ? 'toggle-button--active' : ''}">Sim</button><button type="button" data-action="other-pets" data-value="false" class="toggle-button ${!state.adoption.possuiOutrosAnimais ? 'toggle-button--active' : ''}">Não</button></div>
             </div>
-            ${state.adoption.possuiOutrosAnimais ? `<input name="detalhesOutrosAnimais" maxlength="400" placeholder="Espécie, porte, castrados e vacinados?" value="${escapeHtml(draft.detalhesOutrosAnimais ?? '')}" />` : ''}
+            ${state.adoption.possuiOutrosAnimais ? `<input name="detalhesOutrosAnimais" maxlength="400" placeholder="Espécie, porte, castrados e vacinados?" value="${escapeHtml(draft.detalhesOutrosAnimais ?? descricaoOutrosAnimais(usuario?.lar))}" />` : ''}
           </div>
           <div class="filter-row filter-row--fixed">
             <label><span class="form-label">Quantas horas por dia o animal ficará sozinho?</span><input name="horasSozinho" type="number" min="0" max="24" step="1" value="${escapeHtml(draft.horasSozinho ?? '4')}" /></label>
@@ -2572,7 +2805,7 @@ function openAnimal(animalId) {
 function openAdoption(animalId) {
   if (!state.session) { exigirLogin({ activeTab: 'animais', modal: { type: 'adoption', animalId } }, 'Entre para se candidatar à adoção.'); return; }
   state.modal = { type: 'adoption', animalId };
-  state.adoption = { possuiOutrosAnimais: false, submittedId: null };
+  state.adoption = { possuiOutrosAnimais: normalizeHomeProfile(state.profile?.lar).outrosAnimais === 'SIM', submittedId: null };
   state.errors.adoptionForm = null;
   render();
 }
@@ -2984,6 +3217,7 @@ async function submitCadastro(form) {
     ...endereco,
   });
   await validarEndereco(endereco);
+  const lar = readHomeProfile(form);
   const { data, error } = await signUp({
     email: cadastro.email,
     password: cadastro.password,
@@ -2992,6 +3226,7 @@ async function submitCadastro(form) {
     whatsapp: cadastro.telefone,
     ...endereco,
     cpf: cadastro.cpf || undefined,
+    ...(lar ? { lar } : {}),
   });
   state.authBusy = false;
   if (error) {
@@ -3072,16 +3307,22 @@ async function submitPerfil(form) {
   try {
     const endereco = enderecoFromForm(form);
     await validarEndereco(endereco);
-    const payload = validateProfileInput({
+    const lar = readHomeProfile(form);
+    const dadosPerfil = validateProfileInput({
       nome: limparTexto(dados.get('nome'), 120),
       telefone: maskPhone(dados.get('telefone')),
       whatsapp: maskPhone(dados.get('telefone')),
       ...endereco,
     });
-    state.profile = await atualizarPerfil(state.editingRecords.profile?.atualizado_em, payload);
+    state.profile = await atualizarPerfil(state.editingRecords.profile?.atualizado_em, dadosPerfil);
+    // Se o lar falhar, o perfil já foi salvo: guarda a versão nova para a nova tentativa não dar conflito.
+    state.editingRecords.profile = state.profile;
+    await atualizarLar(lar);
+    state.profile = (await obterPerfilAtual()) ?? { ...state.profile, lar };
     state.editingRecords.profile = null;
     state.profileEditing = false;
     clearLocationFormDraft('profile-form');
+    clearFormDraft('profile-form');
   } catch (erro) {
     state.authError = formErrorMessage('profile-form', erro);
   } finally {
@@ -3183,12 +3424,14 @@ async function submitAnimalAdmin(form) {
   const dados = new FormData(form);
   const editingId = state.editingAnimalId;
   let successNotice = null;
+  let avisoRequisitos = false;
   state.authBusy = true; state.errors.adminAnimalForm = null; render();
   try {
     const arquivoImagem = selectedImageFile(form, 'fotoArquivo');
     const supabase = getSupabase();
     const endereco = enderecoFromForm(form);
     await validarEnderecoOpcional(endereco);
+    const requisitos = readAnimalRequirements(form);
     const payload = validateAnimalInput({
       nome: limparTexto(dados.get('nome'), 80),
       especie: dados.get('especie'),
@@ -3221,6 +3464,11 @@ async function submitAnimalAdmin(form) {
           removerFotoAnterior: (storagePathAnterior) => removeImageFile({ supabase, storagePath: storagePathAnterior }),
         } : undefined,
       );
+      if (!sameAnimalRequirements(state.editingRecords.animal?.requisitos_lar, requisitos)) {
+        // O animal já foi salvo: guarda a versão nova para a nova tentativa não dar conflito se esta etapa falhar.
+        if (updatedAnimal) state.editingRecords.animal = updatedAnimal;
+        await atualizarRequisitosAnimal(editingId, requisitos);
+      }
       let currentAnimal = updatedAnimal;
       try {
         currentAnimal = await obterAnimalPorId(editingId) || updatedAnimal;
@@ -3239,7 +3487,13 @@ async function submitAnimalAdmin(form) {
       await criarComImagem({
         supabase,
         arquivo: arquivoImagem,
-        criar: () => cadastrarAnimalRapido(payload),
+        criar: async () => {
+          const animalCriado = await cadastrarAnimalRapido(payload);
+          if (requisitos) {
+            try { await atualizarRequisitosAnimal(animalCriado.id, requisitos); } catch { avisoRequisitos = true; }
+          }
+          return animalCriado;
+        },
         enviar: (animal) => uploadImageFile({ supabase, file: arquivoImagem, folder: 'animais', ownerId: animal.id }),
         anexar: (animal, storagePath) => salvarFotoAnimal(animal.id, animal.atualizado_em, { storagePath, textoAlternativo: payload.nome }),
         obter: obterAnimalPorId,
@@ -3252,7 +3506,7 @@ async function submitAnimalAdmin(form) {
         ensureLoaded('adminAnimais', () => listarAnimais({ incluirRestritos: true }), { force: true }),
         ensureLoaded('animais', () => listarAnimais(), { force: true }),
       ]);
-      successNotice = { title: 'Animal criado', message: 'O cadastro foi salvo com sucesso.' };
+      successNotice = { title: 'Animal criado', message: avisoRequisitos ? 'O cadastro foi salvo, mas as características de compatibilidade não puderam ser gravadas. Abra o animal em Editar e salve novamente.' : 'O cadastro foi salvo com sucesso.' };
     }
   } catch (erro) {
     const appError = toAppError(erro);
@@ -3655,7 +3909,7 @@ app.addEventListener('click', async (event) => {
     case 'animal-detail': openAnimal(id); break;
     case 'animal-adopt': openAdoption(id); break;
     case 'reset-filters':
-      state.animalFilters = { search: '', especie: 'ALL', porte: 'ALL', genero: 'ALL', cidade: 'ALL', somenteCastrados: false, somenteNecessidadesEspeciais: false };
+      state.animalFilters = filtrosAnimaisPadrao();
       render();
       break;
     case 'recarregar-animais': ensureLoaded('animais', () => listarAnimais(), { force: true }); break;
@@ -3699,6 +3953,7 @@ app.addEventListener('click', async (event) => {
         state.profileEditing = false;
         state.editingRecords.profile = null;
         clearLocationFormDraft('profile-form');
+        clearFormDraft('profile-form');
       } else {
         try {
           const perfil = await executarMutacaoUnica('profile:edit', () => obterPerfilAtual());
@@ -4047,6 +4302,7 @@ app.addEventListener('change', (event) => {
   const form = el.closest?.('form');
   saveFormDraft(form);
   syncSignupAddressDraft(form);
+  if (el.name?.startsWith('lar_') || el.name?.startsWith('req_')) syncHomeFields(form);
   if (el.matches?.('[data-location-state]')) {
     const cidade = form?.elements.cidade;
     if (cidade) {
@@ -4102,10 +4358,15 @@ app.addEventListener('change', (event) => {
     sugerirCepCadastro(el.closest('form'));
     return;
   }
-  const mapaFiltro = { 'filter-especie': 'especie', 'filter-porte': 'porte', 'filter-genero': 'genero', 'filter-cidade': 'cidade' };
+  const mapaFiltro = { 'filter-especie': 'especie', 'filter-porte': 'porte', 'filter-genero': 'genero', 'filter-cidade': 'cidade', 'filter-status': 'status' };
   if (mapaFiltro[el.id]) { state.animalFilters[mapaFiltro[el.id]] = el.value; render(); }
   if (el.id === 'filter-castrado') { state.animalFilters.somenteCastrados = el.checked; render(); }
   if (el.id === 'filter-especial') { state.animalFilters.somenteNecessidadesEspeciais = el.checked; render(); }
+  if (el.id === 'filter-lar') { state.animalFilters.lar = el.value; render(); }
+  if (el.dataset?.filterReq) {
+    state.animalFilters.caracteristicas = { ...state.animalFilters.caracteristicas, [el.dataset.filterReq]: el.value };
+    render();
+  }
   if (el.id === 'pix-custom-amount') render();
 });
 
