@@ -2,10 +2,6 @@
 
 Este manual é para quem usa o sistema no dia a dia: o público e a equipe da ONG. Para instalar, veja o [guia de instalação](INSTALACAO.md).
 
-## Como acessar
-
-O sistema funciona direto no navegador, no computador ou no celular, sem instalar nada. A versão em funcionamento está em **https://ongvidaanimal.vercel.app/**. Para ver tudo (animais, campanhas, eventos, mapa) não é preciso conta; para adotar, doar ou se inscrever em eventos, crie uma conta e faça login. Se o endereço mudar (domínio próprio, por exemplo), use o que a ONG divulgar.
-
 ## Perfis de acesso
 
 | Perfil | O que pode fazer |
