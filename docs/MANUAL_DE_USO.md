@@ -81,6 +81,6 @@ Disponível no menu para contas **Admin**. As abas:
 
 **O menu do painel não aparece.** A conta precisa ser *Admin*. Peça a outro administrador ou veja o passo 5 do [guia de instalação](INSTALACAO.md). Depois, saia e entre novamente.
 
-**Uma foto não sobe.** Só são aceitos JPG, PNG e WebP de até 2 MB; reduza a imagem.
+**Uma foto não sobe.** Só são aceitos JPG, PNG e WebP de até 5 MB. O sistema reduz a imagem automaticamente antes do envio; se ainda assim ficar grande demais, escolha uma foto menor.
 
 **Cadastrei algo errado.** Edite o item pela aba correspondente; se outra pessoa o alterou antes, o sistema avisa para recarregar a lista e tentar de novo.

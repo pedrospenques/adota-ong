@@ -159,7 +159,7 @@ Ao criar ou editar um animal, preencha também a **Compatibilidade com o lar do 
 
 - **Não consigo entrar depois de cadastrar:** confirme o e-mail pelo link recebido.
 - **O painel não aparece:** a conta precisa ser Administrador; saia e entre de novo depois de mudar o acesso.
-- **A foto não sobe:** use JPG, PNG ou WebP de até **2 MB**.
+- **A foto não sobe:** use JPG, PNG ou WebP de até **5 MB**. O sistema reduz a imagem automaticamente antes do envio; se mesmo assim ela ficar grande demais, escolha uma foto menor.
 - **Cadastrei algo errado:** edite pela aba correspondente. Se outra pessoa alterou antes, o sistema avisa para recarregar e tentar de novo.
 - **Boas práticas:** dê acesso de administrador a poucas pessoas, confirme doações só com o pagamento visto no extrato e trate os dados dos candidatos conforme a LGPD.
 
