@@ -307,6 +307,22 @@ export function profileUpdateParams(version, value) {
   };
 }
 
+/** Perfil do lar ("Como é o seu lar"); `null` apaga. RPC própria: atualizar_meu_lar. */
+export function profileHomeParams(lar) {
+  if (lar !== null && lar !== undefined && (typeof lar !== 'object' || Array.isArray(lar))) {
+    throw new ContractError('CONTRACT_INVALID_HOME_PROFILE', 'Perfil do lar inválido.');
+  }
+  return { p_lar: lar ?? null };
+}
+
+/** Requisitos do animal para o lar (admin). `null` apaga. RPC própria: atualizar_requisitos_animal. */
+export function animalRequirementsParams(id, requisitos) {
+  if (requisitos !== null && requisitos !== undefined && (typeof requisitos !== 'object' || Array.isArray(requisitos))) {
+    throw new ContractError('CONTRACT_INVALID_ANIMAL_REQUIREMENTS', 'Requisitos do animal inválidos.');
+  }
+  return { p_animal_id: resourceId(id), p_requisitos: requisitos ?? null };
+}
+
 export function donationCreateParams(value) {
   return {
     p_campanha_id: value.campanhaId,

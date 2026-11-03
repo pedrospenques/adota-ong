@@ -1,7 +1,7 @@
 import { getSupabase } from '../supabase.js';
 
 const SELECT_ADMIN = `*,
-  usuarios ( nome, telefone, whatsapp, email ),
+  usuarios ( nome, telefone, whatsapp, email, lar ),
   animais ( nome, animal_fotos ( url_externa, storage_path, ordem ) )`;
 
 function unwrap({ data, error }) {

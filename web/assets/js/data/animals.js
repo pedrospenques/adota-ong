@@ -3,6 +3,7 @@ import {
   animalCreatePayload,
   animalDeleteParams,
   animalPhotoParams,
+  animalRequirementsParams,
   animalStatusParams,
   animalUpdateParams,
 } from '../domain/contracts.js';
@@ -105,6 +106,15 @@ export async function atualizarAnimal(id, atualizadoEmEsperado, dados, {
   }
 
   return animal;
+}
+
+/**
+ * Salva (ou apaga, com `null`) os requisitos do animal para o lar do adotante. Só admin: a RPC valida no banco
+ * e mantém os campos compativel_* coerentes. A leitura não precisa de nada novo, pois SELECT_WITH_PHOTOS usa `*`.
+ */
+export async function atualizarRequisitosAnimal(animalId, requisitos) {
+  const { error } = await getSupabase().rpc('atualizar_requisitos_animal', animalRequirementsParams(animalId, requisitos));
+  if (error) throw error;
 }
 
 export async function salvarFotoAnimal(animalId, atualizadoEmEsperado, { storagePath, textoAlternativo }) {

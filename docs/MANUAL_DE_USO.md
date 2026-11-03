@@ -2,6 +2,10 @@
 
 Este manual é para quem usa o sistema no dia a dia: o público e a equipe da ONG. Para instalar, veja o [guia de instalação](INSTALACAO.md).
 
+## Como acessar
+
+O sistema funciona direto no navegador, no computador ou no celular, sem instalar nada. A versão em funcionamento está em **https://ongvidaanimal.vercel.app/**. Para ver tudo (animais, campanhas, eventos, mapa) não é preciso conta; para adotar, doar ou se inscrever em eventos, crie uma conta e faça login. Se o endereço mudar (domínio próprio, por exemplo), use o que a ONG divulgar.
+
 ## Perfis de acesso
 
 | Perfil | O que pode fazer |
@@ -19,9 +23,13 @@ Este manual é para quem usa o sistema no dia a dia: o público e a equipe da ON
 2. Abra o e-mail recebido e clique em **Confirmar meu e-mail** (veja também a pasta de spam).
 3. Volte ao site e faça **Login**. Esqueceu a senha? Use **Recuperar senha**.
 
+### Contar como é o seu lar (opcional)
+
+No cadastro ou em **Minha conta > Como é o seu lar**, informe tipo de moradia, quintal, telas nas janelas, moradores, crianças, outros animais e tempo em casa. Essas respostas só servem para comparar você com cada animal; a decisão final é sempre da ONG, na entrevista.
+
 ### Adotar um animal
 
-1. Em **Animais**, use os filtros (espécie, porte, etc.) e abra o animal para ver fotos, história e compatibilidades.
+1. Em **Animais**, use os filtros (espécie, porte, características, etc.) e abra o animal para ver fotos, história e compatibilidades. Com o lar preenchido, use o filtro **Combina com o meu lar** e veja, na página do animal, a comparação (compatível ou pontos de atenção).
 2. Clique em **Quero adotar** e preencha o formulário. É preciso estar logado.
 3. A equipe analisa a candidatura. Você acompanha o resultado no seu **Perfil** e pode ser contatado por WhatsApp.
 
@@ -46,7 +54,7 @@ Disponível no menu para contas **Admin**. As abas:
 | --- | --- |
 | **Adoções** | Lista as candidaturas. **Aprovar** ou **Rejeitar** as pendentes; uma aprovada pode ser **cancelada**. O número em parênteses indica as pendentes. |
 | **Doações** | Compare o comprovante com o extrato bancário e use **Aprovar** ou **Rejeitar**. Só as aprovadas somam na campanha e aparecem no mural. |
-| **Animais** | Cadastre, edite, mude o status (disponível, em tratamento, aguardando adoção, adotado, inativo) e envie fotos. |
+| **Animais** | Cadastre, edite, mude o status (disponível, em tratamento, aguardando adoção, adotado, inativo) e envie fotos. Preencha também as características de compatibilidade (apartamento, quintal, crianças, outros animais, energia etc.); o que ficar em "Não informado" não entra na comparação com o lar do adotante. |
 | **Campanhas** | Crie campanhas com meta, história, diagnóstico, chave PIX e favorecido; publique atualizações. |
 | **Eventos** | Cadastre eventos (data não pode estar no passado), local e tipo. |
 | **Parceiros** | Cadastre e edite empresas parceiras e seus anúncios. |

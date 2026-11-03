@@ -1,8 +1,8 @@
 import { getSupabase } from '../supabase.js';
-import { profileUpdateParams } from '../domain/contracts.js';
+import { profileUpdateParams, profileHomeParams } from '../domain/contracts.js';
 import { requireResponse } from './result.js';
 
-const PROFILE_DETAIL_FIELDS = 'id, nome, cpf, data_nascimento, telefone, whatsapp, email, endereco, cidade, estado, cep, bairro, logradouro, numero, complemento, latitude, longitude, tipo, avatar_url, criado_em, atualizado_em';
+const PROFILE_DETAIL_FIELDS = 'id, nome, cpf, data_nascimento, telefone, whatsapp, email, endereco, cidade, estado, cep, bairro, logradouro, numero, complemento, latitude, longitude, tipo, avatar_url, lar, criado_em, atualizado_em';
 
 export async function obterPerfilAtual() {
   const supabase = getSupabase();
@@ -16,6 +16,15 @@ export async function obterPerfilAtual() {
   return requireResponse(
     await supabase.from('usuarios').select(PROFILE_DETAIL_FIELDS).eq('id', authData.user.id).maybeSingle(),
   );
+}
+
+/**
+ * Salva o perfil do lar ("Como é o seu lar") do próprio usuário; `null` apaga.
+ * Usa uma RPC própria (atualizar_meu_lar) para não alterar o contrato de atualizar_meu_perfil.
+ */
+export async function atualizarLar(lar) {
+  const { error } = await getSupabase().rpc('atualizar_meu_lar', profileHomeParams(lar));
+  if (error) throw error;
 }
 
 /**

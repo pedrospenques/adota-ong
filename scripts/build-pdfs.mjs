@@ -1,6 +1,6 @@
 // Gera PDFs do README e de docs/*.md em docs/pdf/. Uso: npm run pdf
 // Requer: npm install e um Chromium do Playwright (npx playwright install chromium).
-import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
@@ -26,7 +26,18 @@ function rewriteLinks(html, dir) {
   });
 }
 
+/** Embute imagens locais como data URI, para o PDF não depender de arquivos externos. */
+function inlineImages(html, dir) {
+  return html.replace(/src="([^":]+?\.(png|jpe?g|svg))"/g, (m, src, ext) => {
+    const file = join(root, dir, src);
+    if (!existsSync(file)) return m;
+    const mime = ext === 'svg' ? 'image/svg+xml' : ext.startsWith('jp') ? 'image/jpeg' : 'image/png';
+    return `src="data:${mime};base64,${readFileSync(file).toString('base64')}"`;
+  });
+}
+
 const css = `
+  img { max-width: 100%; height: auto; border: 1px solid #e5d9cc; border-radius: 6px; page-break-inside: avoid; }
   @page { margin: 18mm 16mm; }
   body { font: 11pt/1.55 "Segoe UI", Arial, sans-serif; color: #1f2933; }
   h1 { font-size: 22pt; border-bottom: 2px solid #4f1d10; padding-bottom: 6px; color: #4f1d10; }
@@ -48,7 +59,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const { file, dir } of sources) {
   const md = readFileSync(join(root, file), 'utf8');
-  const body = rewriteLinks(marked.parse(md, { gfm: true }), dir);
+  const body = inlineImages(rewriteLinks(marked.parse(md, { gfm: true }), dir), dir);
   await page.setContent(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>${css}</style></head><body>${body}</body></html>`);
   const name = pdfNames.get(posix.normalize(file));
   await page.pdf({
